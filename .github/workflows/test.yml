@@ -1,0 +1,37 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  same-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmp langchain-tablewise/langchain_tablewise/_client.py llama-index-readers-tablewise/llama_index/readers/tablewise/_client.py
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        package: ["langchain-tablewise", "llama-index-readers-tablewise"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build the wheel that would be published
+        run: pip install build && python -m build --outdir dist "${{ matrix.package }}"
+      - name: Check wheel contents
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          code = [n for n in names if not n.split("/")[0].endswith(".dist-info")]
+          allowed = ("langchain_tablewise/", "llama_index/readers/tablewise/")
+          assert code and all(n.startswith(allowed) for n in code), code
+          print("\n".join(names))
+          PY
+      - name: Install the wheel (not editable) and test against it
+        run: pip install dist/*.whl pytest fsspec && rm -rf "${{ matrix.package }}/langchain_tablewise" "${{ matrix.package }}/llama_index"
+      - run: pytest -q
+        working-directory: ${{ matrix.package }}

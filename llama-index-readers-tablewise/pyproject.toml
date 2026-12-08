@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llama-index-readers-tablewise"
+version = "0.1.0"
+description = "LlamaIndex reader for Tablewise: PDF, Excel and Office files to Markdown that keeps tables intact for RAG"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Luis Francisco Palomares Gamarra" }]
+keywords = ["llama-index", "llamaindex", "reader", "pdf", "tables", "markdown", "rag", "ocr", "excel"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Markup :: Markdown",
+    "Intended Audience :: Developers",
+]
+dependencies = ["llama-index-core>=0.12"]
+
+[project.urls]
+Homepage = "https://tablewise.dev"
+Documentation = "https://tablewise.dev/docs"
+Source = "https://github.com/lfpalomaresg/tablewise-integrations"
+Benchmark = "https://tablewise.dev/benchmark"
+
+[tool.hatch.build.targets.wheel]
+packages = ["llama_index"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
