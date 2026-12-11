@@ -1,0 +1,48 @@
+name: Shippie
+
+# Code review automático del PR con el CLI de Shippie (advisory: comenta, no bloquea).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: ${{ vars.SHIPPIE_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install shippie
+        run: npm i -g shippie@latest
+      - name: Review PR diff
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          SHIPPIE_MODEL: openrouter/deepseek/deepseek-v4-flash
+          SHIPPIE_THINKING_LEVEL: low
+        run: |
+          set -euo pipefail
+          # HEAD=base, índice=árbol de head, working tree=head  ->  "git diff --cached" = base..head (adelante)
+          git checkout -q "$BASE"
+          git read-tree "$HEAD_SHA"
+          git checkout-index -a -f
+          if [ -z "$(git diff --cached --name-only)" ]; then
+            echo "Sin cambios en el PR; nada que revisar."; exit 0
+          fi
+          shippie review || true
+          report="$(ls -t .shippie/review/local_*.md 2>/dev/null | head -1 || true)"
+          if [ -n "$report" ]; then
+            gh pr comment "$PR" --body-file "$report"
+          else
+            echo "Shippie no generó informe (sin hallazgos o fallo); advisory: no bloquea."
+          fi
